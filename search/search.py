@@ -69,15 +69,20 @@ class Node:
         self.state=state
         self.parent=parent
         self.action=action
+        self.cost=float(cost)
 
         self.value=0.0
         self.children={} #action->Node
         self.visits=0
 
     def generateChildren(self, successor):
-        #successor= (next_state,action,step_cost)
-        child=Node(state=successor[0],parent=self,action=successor[1],cost=self.value+float(successor[2]))
-        self.children(successor[1])=child
+        child = Node(
+            state=successor[0],
+            parent=self,
+            action=successor[1],
+            cost=self.cost + float(successor[2])
+        )
+        self.children[successor[1]] = child
         return child
 
     def GetPath(self):
@@ -114,16 +119,49 @@ def depthFirstSearch(problem: SearchProblem) -> List[Directions]:
     print("Start's successors:", problem.getSuccessors(problem.getStartState()))
     """
     "*** YOUR CODE HERE ***"
-    start=problem.getStartState()
+    start = problem.getStartState()
+
     if problem.isGoalState(start):
         return []
-    root=Node(state=start,parent=None,action=None,cost=0)
-    pile=util.Stack()
+
+    root = Node(state=start, parent=None, action=None, cost=0)
+    pile = util.Stack()
     pile.push(root)
-    visited=set()
+
+    visited = set()
 
     while not pile.isEmpty():
-        node=pile.pop()
+        node = pile.pop()
+        if node.state in visited:
+            continue
+        visited.add(node.state)
+        if problem.isGoalState(node.state):
+            return node.GetPath()
+        for successor in problem.getSuccessors(node.state):
+            next_state = successor[0]
+            if next_state not in visited:
+                child = node.generateChildren(successor)
+                pile.push(child)
+
+    return []
+    util.raiseNotDefined()
+
+def breadthFirstSearch(problem: SearchProblem) -> List[Directions]:
+    """Search the shallowest nodes in the search tree first."""
+    "*** YOUR CODE HERE ***"
+
+    start=problem.getStartState()
+
+    if problem.isGoalState(start):
+        return []
+    
+    root=Node(state=start,parent=None,action=None,cost=0)
+    file=util.Queue()
+    file.push(root)
+    visited=set()
+
+    while not file.isEmpty():
+        node=file.pop()
         if node.state in visited:
             continue
         visited.add(node.state)
@@ -132,21 +170,17 @@ def depthFirstSearch(problem: SearchProblem) -> List[Directions]:
         for successor in problem.getSuccessors(node.state):
             next_state=successor[0]
             if next_state not in visited:
-                child=node.generateChild(successor)
-                pile.push(next_state)
+                child=node.generateChildren(successor)
+                file.push(next_state)
 
     return []
 
     util.raiseNotDefined()
 
-def breadthFirstSearch(problem: SearchProblem) -> List[Directions]:
-    """Search the shallowest nodes in the search tree first."""
-    "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
-
 def uniformCostSearch(problem: SearchProblem) -> List[Directions]:
     """Search the node of least total cost first."""
     "*** YOUR CODE HERE ***"
+
     util.raiseNotDefined()
 
 def nullHeuristic(state, problem=None) -> float:
