@@ -63,6 +63,29 @@ class SearchProblem:
         """
         util.raiseNotDefined()
 
+class Node:
+    
+    def __init__(self,state=None,parent=None,action=None,cost=0.0):
+        self.state=state
+        self.parent=parent
+        self.action=action
+
+        self.value=0.0
+        self.children={} #action->Node
+        self.visits=0
+
+    def generateChildren(self, successor):
+        #successor= (next_state,action,step_cost)
+        child=Node(state=successor[0],parent=self,action=successor[1],cost=self.value+float(successor[2]))
+        self.children(successor[1])=child
+        return child
+
+    def GetPath(self):
+        if self.parent is None:
+            return []
+        actions=self.parent.GetPath()
+        actions.append(self.action)
+        return actions
 
 
 
@@ -91,6 +114,29 @@ def depthFirstSearch(problem: SearchProblem) -> List[Directions]:
     print("Start's successors:", problem.getSuccessors(problem.getStartState()))
     """
     "*** YOUR CODE HERE ***"
+    start=problem.getStartState()
+    if problem.isGoalState(start):
+        return []
+    root=Node(state=start,parent=None,action=None,cost=0)
+    pile=util.Stack()
+    pile.push(root)
+    visited=set()
+
+    while not pile.isEmpty():
+        node=pile.pop()
+        if node.state in visited:
+            continue
+        visited.add(node.state)
+        if problem.isGoalState(node.state):
+            return node.GetPath()
+        for successor in problem.getSuccessors(node.state):
+            next_state=successor[0]
+            if next_state not in visited:
+                child=node.generateChild(successor)
+                pile.push(next_state)
+
+    return []
+
     util.raiseNotDefined()
 
 def breadthFirstSearch(problem: SearchProblem) -> List[Directions]:
