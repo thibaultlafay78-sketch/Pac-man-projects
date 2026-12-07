@@ -376,7 +376,12 @@ def cornersHeuristic(state: Any, problem: CornersProblem):
     walls = problem.walls # These are the walls of the maze, as a Grid (game.py)
 
     "*** YOUR CODE HERE ***"
-    
+    position=state[0]
+    visited_corners=state[1]
+    unvisited_corners=[corner for corner in problem.corners if corner not in visited_corners]
+    if not unvisited_corners:
+        return 0
+    return max(util.manhattanDistance(position,corner) for corner in unvisited_corners)
 
 
 
