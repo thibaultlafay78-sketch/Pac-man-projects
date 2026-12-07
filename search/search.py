@@ -180,6 +180,34 @@ def breadthFirstSearch(problem: SearchProblem) -> List[Directions]:
 def uniformCostSearch(problem: SearchProblem) -> List[Directions]:
     """Search the node of least total cost first."""
     "*** YOUR CODE HERE ***"
+    start=problem.getStartState()
+
+    if problem.isGoalState(start):
+        return []
+    
+    root=Node(state=start,parent=None,action=None,cost=0)
+    heap=util.PriorityQueue()
+    heap.push(item=(root.state,[],root.cost),priority=root.cost)
+    visited=set()
+
+    while not heap.isEmpty():
+
+        current_state,current_path,current_cost=heap.pop()
+
+        if current_state in visited:
+            continue
+        
+        visited.add(current_state)
+
+        if problem.isGoalState(current_state):
+            return current_path
+
+        for (next_state,action,next_cost) in problem.getSuccessors(current_state):
+            if next_state not in visited:
+                new_cost=current_cost+next_cost
+                heap.push(item=(next_state,current_path+[action],new_cost),priority=new_cost)
+
+    return []
 
     util.raiseNotDefined()
 
