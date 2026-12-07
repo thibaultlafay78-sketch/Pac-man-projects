@@ -171,7 +171,7 @@ def breadthFirstSearch(problem: SearchProblem) -> List[Directions]:
             next_state=successor[0]
             if next_state not in visited:
                 child=node.generateChildren(successor)
-                file.push(next_state)
+                file.push(child)
 
     return []
 
@@ -221,6 +221,32 @@ def nullHeuristic(state, problem=None) -> float:
 def aStarSearch(problem: SearchProblem, heuristic=nullHeuristic) -> List[Directions]:
     """Search the node that has the lowest combined cost and heuristic first."""
     "*** YOUR CODE HERE ***"
+    start_state=problem.getStartState()
+    if problem.isGoalState(start_state):
+        return []
+
+    heap=util.PriorityQueue()
+    best_g={}
+
+    start_h=heuristic(start_state,problem)
+    heap.push(item=(start_state,[],0),priority=start_h)
+    best_g[start_state]=0
+
+    while not heap.isEmpty():
+        current_state,path,current_cost=heap.pop()
+
+        if current_cost>best_g.get(current_state,float('inf')):
+            continue
+        if problem.isGoalState(current_state):
+            return path
+        for next_state,action,next_cost in problem.getSuccessors(current_state):
+            new_g=current_cost+next_cost
+            if new_g < best_g.get(next_state, float("inf")):
+                best_g[next_state]=new_g
+                priority=new_g+heuristic(next_state,problem)
+                heap.push(item=(next_state,path+[action],new_g),priority=priority)
+    return []
+
     util.raiseNotDefined()
 
 # Abbreviations
