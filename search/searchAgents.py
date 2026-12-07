@@ -470,10 +470,46 @@ def foodHeuristic(state: Tuple[Tuple, List[List]], problem: FoodSearchProblem):
     Subsequent calls to this heuristic can access
     problem.heuristicInfo['wallCount']
     """
-    position, foodGrid = state
+    
     "*** YOUR CODE HERE ***"
-    return 0
+    position = state[0]
+    food_positions = state[1].asList()
+    if not food_positions:
+        return 0
 
+    ''' Heuristic 1: 9551 expanded nodes
+    return max(util.manhattanDistance(position,food) for food in food_positions) '''
+
+    ''' Heuristic 2: 13898 expanded nodes
+    return min(util.manhattanDistance(position,food) for food in food_positions)'''
+
+    #Heuristic3: maze_distance to furthest food. 4137 expanded nodes
+    maze_distances = problem.heuristicInfo.setdefault("mazeDistances", {})
+    if position not in maze_distances:
+        distances = {position: 0}
+        queue = util.Queue()
+        queue.push(position)
+
+        while not queue.isEmpty():
+            x, y = queue.pop()
+            for direction in (
+                Directions.NORTH,
+                Directions.SOUTH,
+                Directions.EAST,
+                Directions.WEST,
+            ):
+                dx, dy = Actions.directionToVector(direction)
+                next_position = (int(x + dx), int(y + dy))
+                if (
+                    not problem.walls[next_position[0]][next_position[1]]
+                    and next_position not in distances
+                ):
+                    distances[next_position] = distances[(x, y)] + 1
+                    queue.push(next_position)
+
+        maze_distances[position] = distances
+
+    return max(maze_distances[position][food] for food in food_positions)
 
 class ClosestDotSearchAgent(SearchAgent):
     "Search for all food using a sequence of searches"
