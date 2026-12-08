@@ -277,7 +277,6 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
         return bestAction
 
 
-
 class ExpectimaxAgent(MultiAgentSearchAgent):
     """
       Your expectimax agent (question 4)
@@ -291,6 +290,24 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
         legal moves.
         """
         "*** YOUR CODE HERE ***"
+        numAgents=gameState.getNumAgents()
+        def expectimax(state,agent,depht):
+            if state.isWin() or state.isLose() or depht==self.depth:
+                return self.evaluationFunction(state)
+            actions=state.getLegalActions(agent)
+            if not actions:
+                return self.evaluationFunction(state)
+                    
+            nextAgent=(agent+1)%numAgents
+            nextDepht=depht+1 if nextAgent==0 else depht
+            if agent==0:
+                values=[expectimax(state.generateSuccessor(agent,a),nextAgent,nextDepht) for a in actions]
+                return max(values)
+            else:
+                return sum(expectimax(state.generateSuccessor(agent,a),nextAgent,nextDepht) for a in actions)/len(actions)
+            
+        return max(gameState.getLegalActions(0), key=lambda a:expectimax(gameState.generateSuccessor(0,a),1,0))
+
         util.raiseNotDefined()
 
 def betterEvaluationFunction(currentGameState: GameState):
