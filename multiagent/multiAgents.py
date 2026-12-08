@@ -203,6 +203,8 @@ class MinimaxAgent(MultiAgentSearchAgent):
         Returns whether or not the game state is a losing state
         """
         "*** YOUR CODE HERE ***"
+
+
         numAgents=gameState.getNumAgents()
 
         def minimax(state,agent,depht):
@@ -226,13 +228,55 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
     """
     Your minimax agent with alpha-beta pruning (question 3)
     """
-
     def getAction(self, gameState: GameState):
-        """
-        Returns the minimax action using self.depth and self.evaluationFunction
-        """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        numAgents = gameState.getNumAgents()
+
+        def value(state, alpha, beta, agent, depth):
+            if state.isWin() or state.isLose() or depth == self.depth:
+                return self.evaluationFunction(state)
+            if agent == 0:
+                return max_value(state, alpha, beta, agent, depth)
+            return min_value(state, alpha, beta, agent, depth)
+
+        def max_value(state, alpha, beta, agent, depth):
+            actions = state.getLegalActions(agent)
+            if not actions:
+                return self.evaluationFunction(state)
+            v = -float('inf')
+            nextAgent = (agent + 1) % numAgents
+            nextDepth = depth + 1 if nextAgent == 0 else depth
+            for a in actions:
+                v = max(v, value(state.generateSuccessor(agent, a), alpha, beta, nextAgent, nextDepth))
+                if v > beta:
+                    return v
+                alpha = max(alpha, v)
+            return v
+
+        def min_value(state, alpha, beta, agent, depth):
+            actions = state.getLegalActions(agent)
+            if not actions:
+                return self.evaluationFunction(state)
+            v = float('inf')
+            nextAgent = (agent + 1) % numAgents
+            nextDepth = depth + 1 if nextAgent == 0 else depth
+            for a in actions:
+                v = min(v, value(state.generateSuccessor(agent, a), alpha, beta, nextAgent, nextDepth))
+                if v < alpha:
+                    return v
+                beta = min(beta, v)
+            return v
+
+        # Racine : boucle explicite pour mettre à jour alpha
+        alpha, beta = -float('inf'), float('inf')
+        bestAction, bestValue = None, -float('inf')
+        for a in gameState.getLegalActions(0):
+            v = value(gameState.generateSuccessor(0, a), alpha, beta, 1, 0)
+            if v > bestValue:
+                bestValue, bestAction = v, a
+            alpha = max(alpha, bestValue)
+        return bestAction
+
+
 
 class ExpectimaxAgent(MultiAgentSearchAgent):
     """
