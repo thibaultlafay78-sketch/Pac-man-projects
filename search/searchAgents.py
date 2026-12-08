@@ -484,8 +484,8 @@ def foodHeuristic(state: Tuple[Tuple, List[List]], problem: FoodSearchProblem):
     return min(util.manhattanDistance(position,food) for food in food_positions)'''
 
     #Heuristic3: maze_distance to furthest food. 4137 expanded nodes
-    maze_distances = problem.heuristicInfo.setdefault("mazeDistances", {})
-    if position not in maze_distances:
+    maze_distances = problem.heuristicInfo.setdefault("mazeDistances", {}) 
+    if position not in maze_distances: #BFS
         distances = {position: 0}
         queue = util.Queue()
         queue.push(position)
@@ -539,7 +539,29 @@ class ClosestDotSearchAgent(SearchAgent):
         walls = gameState.getWalls()
         problem = AnyFoodSearchProblem(gameState)
 
-        "*** YOUR CODE HERE ***"
+        "*** YOUR CODE HERE ***"  #BFS   
+        if startPosition in food.asList():
+            return []
+        root=search.Node(state=startPosition,parent=None,action=None,cost=0)
+        queue=util.Queue()
+        queue.push(root)
+        visited=set()
+
+        while not queue.isEmpty():
+            current_node=queue.pop()
+
+            if current_node.state in visited:
+                continue
+            visited.add(current_node.state)
+            
+            if current_node.state in food.asList():
+                return current_node.GetPath()
+
+            for successor in problem.getSuccessors(current_node.state):
+                if successor[0] not in visited:
+                    children=current_node.generateChildren(successor)
+                    queue.push(children)
+        return []
         util.raiseNotDefined()
 
 class AnyFoodSearchProblem(PositionSearchProblem):
