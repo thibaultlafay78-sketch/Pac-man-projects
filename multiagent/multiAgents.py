@@ -13,9 +13,9 @@
 
 
 from util import manhattanDistance
-from game import Directions
+from game import Directions, Actions
 import random, util
-
+import math
 from game import Agent
 from pacman import GameState
 
@@ -73,9 +73,76 @@ class ReflexAgent(Agent):
         newFood = successorGameState.getFood()
         newGhostStates = successorGameState.getGhostStates()
         newScaredTimes = [ghostState.scaredTimer for ghostState in newGhostStates]
-
+        
         "*** YOUR CODE HERE ***"
+        score=0
+        eatfood_score=30 if len(newFood.asList())<len(currentGameState.getFood().asList()) else 0
+        distance_to_food=self.distance_to_item(successorGameState,newFood.asList())
+        distance_to_ghost=self.distance_to_item(successorGameState,newGhostStates)
+
+        if distance_to_ghost<=3:
+            return -100
+        return eatfood_score+max(0,15-distance_to_food)+distance_to_ghost//2
+        
+
         return successorGameState.getScore()
+
+    def distance_to_item(self,gamestate,item):
+        start_position = gamestate.getPacmanPosition()
+        walls = gamestate.getWalls()
+        target_cells = {}
+
+        for target in item:
+            get_position = getattr(target, "getPosition", None)
+            target_position = get_position() if callable(get_position) else target
+            if target_position is None:
+                continue
+
+            x, y = target_position
+            for target_x in {math.floor(x), math.ceil(x)}:
+                for target_y in {math.floor(y), math.ceil(y)}:
+                    cell = (target_x, target_y)
+                    if not walls[target_x][target_y]:
+                        offset = abs(x - target_x) + abs(y - target_y)
+                        target_cells[cell] = min(
+                            offset, target_cells.get(cell, float("inf"))
+                        )
+
+        if not target_cells:
+            return float("inf")
+
+        distances = {start_position: 0}
+        queue = util.Queue()
+        queue.push(start_position)
+        closest_distance = float("inf")
+
+        while not queue.isEmpty():
+            x, y = queue.pop()
+            current_position = (x, y)
+            current_distance = distances[current_position]
+
+            if current_position in target_cells:
+                closest_distance = min(
+                    closest_distance,
+                    current_distance + target_cells[current_position],
+                )
+
+            for direction in (
+                Directions.NORTH,
+                Directions.SOUTH,
+                Directions.EAST,
+                Directions.WEST,
+            ):
+                dx, dy = Actions.directionToVector(direction)
+                next_position = (int(x + dx), int(y + dy))
+                if (
+                    not walls[next_position[0]][next_position[1]]
+                    and next_position not in distances
+                ):
+                    distances[next_position] = current_distance + 1
+                    queue.push(next_position)
+
+        return closest_distance
 
 def scoreEvaluationFunction(currentGameState: GameState):
     """
