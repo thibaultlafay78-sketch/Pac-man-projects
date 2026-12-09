@@ -291,6 +291,22 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
         """
         "*** YOUR CODE HERE ***"
         numAgents=gameState.getNumAgents()
+        legalActions = gameState.getLegalActions(0)
+        successors = [
+            (action, gameState.generateSuccessor(0, action))
+            for action in legalActions
+        ]
+        winningSuccessors = [
+            (action, successor)
+            for action, successor in successors
+            if successor.isWin()
+        ]
+        if winningSuccessors:
+            return max(
+                winningSuccessors,
+                key=lambda item: self.evaluationFunction(item[1]),
+            )[0]
+
         def expectimax(state,agent,depht):
             if state.isWin() or state.isLose() or depht==self.depth:
                 return self.evaluationFunction(state)
@@ -306,7 +322,10 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
             else:
                 return sum(expectimax(state.generateSuccessor(agent,a),nextAgent,nextDepht) for a in actions)/len(actions)
             
-        return max(gameState.getLegalActions(0), key=lambda a:expectimax(gameState.generateSuccessor(0,a),1,0))
+        return max(
+            successors,
+            key=lambda item: expectimax(item[1], 1, 0),
+        )[0]
 
         util.raiseNotDefined()
 
@@ -315,10 +334,132 @@ def betterEvaluationFunction(currentGameState: GameState):
     Your extreme ghost-hunting, pellet-nabbing, food-gobbling, unstoppable
     evaluation function (question 5).
 
-    DESCRIPTION: <write something here so we know what you did>
+    Combines the game score with food, capsule, and ghost-distance features.
     """
-    "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    if currentGameState.isWin():
+        return 1000000000000
+    if currentGameState.isLose():
+        return -10000
+
+    walls = currentGameState.getWalls()
+    pacman_pos = currentGameState.getPacmanPosition()
+    food = currentGameState.getFood().asList()
+    ghosts = currentGameState.getGhostPositions()
+    capsules = currentGameState.getCapsules()
+
+    distances = distance_map_from_position(currentGameState, pacman_pos)
+    food_distance = nearest_item_distance(walls, distances, food)
+    ghost_distance = nearest_item_distance(walls, distances, ghosts) if ghosts else None
+    capsule_distance = nearest_item_distance(walls, distances, capsules) if capsules else None
+
+    score = currentGameState.getScore() - 15*len(food)
+
+    if food:
+        score -=  3*min(food_distance, 10)
+    #if capsules:
+    #    score -= 12 * len(capsules)
+    #    score -= 1.5 * min(capsule_distance, 10)
+    if ghost_distance is not None:
+        bounded_ghost_distance = min(ghost_distance, 3)
+        score += 2 * bounded_ghost_distance - 20 / (bounded_ghost_distance + 1)
+    return score
+
+
+def position_cells(walls, position):
+    x, y = position
+    cells = []
+    for cell_x in {math.floor(x), math.ceil(x)}:
+        for cell_y in {math.floor(y), math.ceil(y)}:
+            if (
+                0 <= cell_x < walls.width
+                and 0 <= cell_y < walls.height
+                and not walls[cell_x][cell_y]
+            ):
+                offset = abs(x - cell_x) + abs(y - cell_y)
+                cells.append(((cell_x, cell_y), offset))
+    return cells
+
+
+def distance_map_from_position(gamestate, position):
+    walls = gamestate.getWalls()
+    distances = {}
+
+    for start_position, start_offset in position_cells(walls, position):
+        cell_distances = {start_position: 0}
+        queue = util.Queue()
+        queue.push(start_position)
+
+        while not queue.isEmpty():
+            x, y = queue.pop()
+            current_position = (x, y)
+            current_distance = cell_distances[current_position]
+            distances[current_position] = min(
+                distances.get(current_position, float("inf")),
+                start_offset + current_distance,
+            )
+
+            for direction in (
+                Directions.NORTH,
+                Directions.SOUTH,
+                Directions.EAST,
+                Directions.WEST,
+            ):
+                dx, dy = Actions.directionToVector(direction)
+                next_position = (int(x + dx), int(y + dy))
+                next_x, next_y = next_position
+                if (
+                    0 <= next_x < walls.width
+                    and 0 <= next_y < walls.height
+                    and not walls[next_x][next_y]
+                    and next_position not in cell_distances
+                ):
+                    cell_distances[next_position] = current_distance + 1
+                    queue.push(next_position)
+
+    return distances
+
+
+def nearest_item_distance(walls, distances, items):
+    closest_distance = float("inf")
+    for item in items:
+        get_position = getattr(item, "getPosition", None)
+        position = get_position() if callable(get_position) else item
+        if position is None:
+            continue
+        for cell, offset in position_cells(walls, position):
+            closest_distance = min(
+                closest_distance,
+                distances.get(cell, float("inf")) + offset,
+            )
+    return closest_distance
+
+
+def distance_between_items(gamestate, item1, item2):
+    walls = gamestate.getWalls()
+    same_items = item1 is item2
+    closest_distance = float("inf")
+
+    for start_index, start in enumerate(item1):
+        get_position = getattr(start, "getPosition", None)
+        start_position = get_position() if callable(get_position) else start
+        if start_position is None:
+            continue
+
+        targets = [
+            target
+            for target_index, target in enumerate(item2)
+            if not same_items or target_index != start_index
+        ]
+        if not targets:
+            continue
+
+        distances = distance_map_from_position(gamestate, start_position)
+        closest_distance = min(
+            closest_distance,
+            nearest_item_distance(walls, distances, targets),
+        )
+
+    return closest_distance
 
 # Abbreviation
 better = betterEvaluationFunction
