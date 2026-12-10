@@ -45,8 +45,7 @@ class QLearningAgent(ReinforcementAgent):
     def __init__(self, **args):
         "You can initialize Q-values here..."
         ReinforcementAgent.__init__(self, **args)
-
-        "*** YOUR CODE HERE ***"
+        self.Qvalues = util.Counter()
 
     def getQValue(self, state, action):
         """
@@ -55,7 +54,7 @@ class QLearningAgent(ReinforcementAgent):
           or the Q node value otherwise
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        return self.Qvalues[(state,action)]
 
     def computeValueFromQValues(self, state):
         """
@@ -65,7 +64,13 @@ class QLearningAgent(ReinforcementAgent):
           terminal state, you should return a value of 0.0.
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        best=-float('inf')
+        actions=self.getLegalActions(state=state)
+        if not actions:
+            return 0
+        for action in actions:
+            best=max(best,self.getQValue(state, action))
+        return best
 
     def computeActionFromQValues(self, state):
         """
@@ -74,7 +79,11 @@ class QLearningAgent(ReinforcementAgent):
           you should return None.
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        actions = self.getLegalActions(state)
+        if not actions:
+            return None
+        best = self.computeValueFromQValues(state)
+        return random.choice([a for a in actions if self.getQValue(state, a) == best])
 
     def getAction(self, state):
         """
@@ -88,8 +97,14 @@ class QLearningAgent(ReinforcementAgent):
         """
         # Pick Action
         legalActions = self.getLegalActions(state)
+        if not legalActions:
+            return None
         action = None
         "*** YOUR CODE HERE ***"
+        if util.flipCoin(self.epsilon):      # vrai avec proba epsilon
+            return random.choice(legalActions)   # exploration
+        else:                                 # proba 1 - epsilon
+            return self.computeActionFromQValues(state)  # exploitation
         util.raiseNotDefined()
 
         return action
@@ -103,7 +118,8 @@ class QLearningAgent(ReinforcementAgent):
           it will be called on your behalf
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        echantillon=reward+self.discount*self.computeValueFromQValues(nextState)
+        self.Qvalues[(state, action)] = (1 - self.alpha) * self.getQValue(state, action) + self.alpha * echantillon
 
     def getPolicy(self, state):
         return self.computeActionFromQValues(state)
