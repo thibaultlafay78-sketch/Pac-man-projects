@@ -12,20 +12,6 @@
 # Pieter Abbeel (pabbeel@cs.berkeley.edu).
 
 
-# valueIterationAgents.py
-# -----------------------
-# Licensing Information:  You are free to use or extend these projects for
-# educational purposes provided that (1) you do not distribute or publish
-# solutions, (2) you retain this notice, and (3) you provide clear
-# attribution to UC Berkeley, including a link to http://ai.berkeley.edu.
-#
-# Attribution Information: The Pacman AI projects were developed at UC Berkeley.
-# The core projects and autograders were primarily created by John DeNero
-# (denero@cs.berkeley.edu) and Dan Klein (klein@cs.berkeley.edu).
-# Student side autograding was added by Brad Miller, Nick Hay, and
-# Pieter Abbeel (pabbeel@cs.berkeley.edu).
-
-
 import mdp, util
 
 from learningAgents import ValueEstimationAgent
@@ -66,6 +52,16 @@ class ValueIterationAgent(ValueEstimationAgent):
         """
         "*** YOUR CODE HERE ***"
 
+        for i in range(self.iterations):
+            next_values=util.Counter()
+            for state in self.mdp.getStates():
+                actions=self.mdp.getPossibleActions(state=state)
+                if not actions:
+                    continue
+                action=self.computeActionFromValues(state=state)
+                next_values[state]=self.computeQValueFromValues(state=state,action=action)
+            self.values=next_values
+
     def getValue(self, state):
         """
           Return the value of the state (computed in __init__).
@@ -78,6 +74,12 @@ class ValueIterationAgent(ValueEstimationAgent):
           value function stored in self.values.
         """
         "*** YOUR CODE HERE ***"
+        Qvalue=0
+        
+        for nextState,prob in self.mdp.getTransitionStatesAndProbs(state,action):
+            reward=self.mdp.getReward(state=state,action=action,nextState=nextState)
+            Qvalue+=prob*(reward+self.discount*self.getValue(nextState))
+        return Qvalue
         util.raiseNotDefined()
 
     def computeActionFromValues(self, state):
@@ -90,6 +92,14 @@ class ValueIterationAgent(ValueEstimationAgent):
           terminal state, you should return None.
         """
         "*** YOUR CODE HERE ***"
+        max_Qvalue=-float('inf')
+        best_action=None
+        for action in self.mdp.getPossibleActions(state=state):
+            curr_Qvalue=self.getQValue(state=state,action=action)
+            if curr_Qvalue>max_Qvalue:
+                max_Qvalue=curr_Qvalue
+                best_action=action
+        return best_action
         util.raiseNotDefined()
 
     def getPolicy(self, state):
